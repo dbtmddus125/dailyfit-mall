@@ -144,6 +144,7 @@
 <body>
 <div id="app"></div>
 
+<script src="fit-admin.js"></script>
 <script>
 // ===================================================
 // 1. 상품 데이터 (실습용 가상 데이터)
@@ -358,7 +359,7 @@ function DenimSizePanel(p) {
  <h3>사이즈 선택</h3><div class="size-options">
  ${p.sizes.map(s=>`<button class="radio ${state.selectedSize===s.size?"on":""}" aria-pressed="${state.selectedSize===s.size}" ${s.stock==="품절"?"disabled":""} onclick="pickSize('${s.size}')"><span class="dot"></span>${s.size}${s.stock!=="있음"?`<span class="stock">${s.stock}</span>`:""}</button>`).join("")}</div>
  <p class="selection-summary" role="status">${state.selectedSize ? state.selectedSize+" 사이즈를 선택했어요" : "원하는 사이즈를 선택해주세요"}</p>
- ${p.measure && !state.sheetOpen ? '<div id="fit-host">'+FitCard()+'</div>' : ""}
+ ${p.measure && p.fitEnabled && !state.sheetOpen ? '<div id="fit-host">'+FitCard()+'</div>' : ""}
  </section>`;
 }
 
@@ -420,6 +421,9 @@ function DonePage() {
 // 9. 화면 그리기
 // ===================================================
 function render() {
+  const approved=readAdmin().approved;
+  const denim=PRODUCTS.find(p=>p.id==="denim");
+  denim.measure={cols:FIT_COLS,rows:approved.rows}; denim.fitEnabled=approved.enabled;
   const pages = { home: HomePage, detail: DetailPage, cart: CartPage, done: DonePage };
   document.getElementById("app").innerHTML = pages[state.page]();
 }
@@ -463,7 +467,7 @@ function FitCard() {
  return `<section class="fit-card" aria-labelledby="fit-title"><h3 id="fit-title">내 사이즈 추천받기</h3>
  <p class="fit-caption">사이즈가 고민될 때, 키와 몸무게로 확인해보세요.</p>
  ${ready ? `<div role="status"><p class="fit-result">${fitState.size} 사이즈를 추천해요</p>
- <p class="fit-caption">입력하신 키·몸무게와 이 상품의 실측표를 기준으로 계산했어요</p></div>
+ <p class="fit-caption">입력하신 키·몸무게의 임시 BMI 기준으로 계산했어요</p></div>
  <button class="btn" onclick="applyFit()">이 사이즈 선택</button><button class="fit-reset" onclick="resetFit()">다시 입력</button>`:
  `<form novalidate onsubmit="event.preventDefault();recommendFit()"><div class="fit-fields">
  <label for="fit-height">키(cm)<input id="fit-height" type="number" inputmode="decimal" min="140" max="200" step="any" placeholder="예: 168" value="${fitValue(fitState.height)}" oninput="fitState.height=this.value" aria-describedby="fit-range fit-error" ${fitState.status==="invalid"?'aria-invalid="true"':""}></label>
@@ -487,6 +491,7 @@ document.addEventListener("keydown",event=>{
  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
  }
 });
+window.addEventListener("storage",e=>{if(e.key===FIT_ADMIN_KEY){clearFit();render();}});
 render();
 </script>
 </body>
